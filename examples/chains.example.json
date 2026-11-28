@@ -1,0 +1,44 @@
+{
+  "page": {"address": "127.0.0.1", "port": 8080, "title": "Production chains", "interval": "15m", "witness_interval": "3m"},
+  "witness_active": ["mail-digest"],
+  "hosts": {
+    "host-a": {"ssh": "host-a", "user": "probe"},
+    "host-b": {"ssh": "host-b", "user": "probe"}
+  },
+  "chains": [
+    {
+      "id": "nightly-export",
+      "name": "Nightly export",
+      "host": "host-a",
+      "witness": {"shift_hours": 48},
+      "criteria": [
+        {"id": "csv", "label": "newest export", "type": "glob", "pattern": "/srv/exports/*.csv", "threshold_hours": 26},
+        {"id": "status", "label": "export status", "type": "json_value", "path": "/srv/exports/status.json",
+         "key": "result", "values": ["ok"], "blocking": false}
+      ]
+    },
+    {
+      "id": "mail-digest",
+      "name": "Mail digest",
+      "host": "host-b",
+      "witness": {"shift_hours": 30},
+      "criteria": [
+        {"id": "beat", "label": "last run", "type": "heartbeat", "path": "/srv/digest/heartbeat.json",
+         "epoch_key": "epoch", "code_key": "exit_code", "threshold_hours": 25, "empty_input_codes": [75]},
+        {"id": "sent", "label": "last digest sent", "type": "json_timestamp", "path": "/srv/digest/state.json",
+         "key": "last_sent_utc", "threshold_hours": 25}
+      ]
+    },
+    {
+      "id": "weekly-report",
+      "name": "Weekly report",
+      "host": "host-a",
+      "active": false,
+      "resume_on": "2027-01-10T00:00:00Z",
+      "witness": {"shift_hours": 200},
+      "criteria": [
+        {"id": "pdf", "label": "report", "type": "file", "path": "/srv/reports/weekly.pdf", "threshold_hours": 170}
+      ]
+    }
+  ]
+}

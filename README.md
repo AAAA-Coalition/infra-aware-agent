@@ -243,6 +243,92 @@ Related, from the same coalition:
 
 ---
 
+<!-- aaaa-os:bloc surveillance -->
+## 4. Production probes, WITNESS twins, config drift
+
+**The problem in one line**: every service was green, and some of them had
+produced nothing useful for days.
+
+**What it cost.** Our health checks asked *"is the process alive?"*. A timer
+that ran every night, exited 0 and wrote an empty export was green. A gateway
+config edited by hand in production, while the repository still described the
+old model aliases, was invisible: nothing compared the two.
+
+**What it does.**
+
+- `production_probe.py` asks one question per chain, from its **output**:
+  *did it PRODUCE something useful, and when?* Criteria read from a JSON
+  registry: `file`, `glob` (newest match), `json_timestamp`, `heartbeat`
+  (epoch + exit code, with declared "empty input" codes) and `json_value`.
+  Three states: `PRODUCED`, `SILENT` (nothing useful since the threshold, or
+  the last run failed) and `UNKNOWN` (the probe is **blind**: file missing,
+  bad JSON, wrong host). `UNKNOWN` is never reported as a production failure.
+- **The WITNESS twin.** `witness <id>` replays the real probe with the clock
+  advanced by `witness.shift_hours`: what the probe would see if the chain
+  stopped producing. It **must** come out `SILENT`. A probe that has never
+  turned red is not in service. `--check-registry` refuses a chain whose shift
+  is too short to ever turn it red.
+- `generate_gatus.py` writes `gatus.yaml` from the same registry: one SSH
+  endpoint per chain, condition `[BODY].state == PRODUCED`, and, while a chain
+  is being validated (`witness_active`), a WITNESS twin in its own group,
+  probed more often, that has to stay red. `--check` exits 1 when the
+  committed file has drifted from the registry.
+- `config_drift.py` compares the production LiteLLM config with `origin/main`.
+  The one admitted difference is `master_key`, normalised to
+  `os.environ/LITELLM_MASTER_KEY` before hashing. `--deploy` installs the
+  repository version with a backup and rolls back if the gateway stops answering.
+
+**What it never does**: write anything (the probe is read-only), run a shell
+(SSH mode accepts only `<id>` or `witness <id>`, the id checked against
+`[a-z0-9-]{1,64}`, exit 0 with the verdict in JSON), print a key value (diffs
+are masked), or accept a literal key in the repository (`*_per_token` rates are
+not keys). The SSH key appears in `gatus.yaml` only as `${GATUS_SSH_KEY}`.
+
+```bash
+cp examples/chains.example.json chains.json      # then describe your chains
+python production_probe.py --check-registry && python generate_gatus.py
+python config_drift.py --conf /etc/litellm/config.yaml --mirror /srv/repo-mirror
+```
+
+On each host, restrict the probe key in `authorized_keys`:
+`restrict,command="python3 /srv/probe/production_probe.py --ssh" ssh-ed25519 ...`
+
+**Witnesses**: `python test_monitoring.py` runs 29 witnesses (14 probe, 7
+generator, 7 drift guard, 1 on the example registry), then breaks 11 guards
+on purpose (clock shift set to 0, blind reported as silent, twin dropped,
+normalisation removed, diff unmasked, literal-key guard disabled...) and checks
+that each one is caught.
+
+**Where this sits.**
+
+| | what it does | what this adds |
+|---|---|---|
+| [Gatus](https://github.com/TwiN/gatus) | endpoint health (HTTP, TCP, DNS, SSH...) with conditions on the response and a status page; we use it as the runner | probing **production output** rather than liveness, `UNKNOWN` kept apart from `SILENT`, and a planted WITNESS twin that must turn red |
+| [Healthchecks.io](https://healthchecks.io/docs/) | dead man's switch: a job pings, silence raises an alarm | the probe reads the **output** itself, so a job that pings but produces nothing is still caught |
+| [driftctl](https://github.com/snyk/driftctl) (in maintenance mode), [Ansible check mode](https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html) | infrastructure-as-code drift; dry-run diffs of managed state | nothing of that scope: one file compared with one git ref, one admitted secret line, values never printed |
+
+**Limits, stated.**
+
+- Freshness is not quality: a fresh file full of errors is `PRODUCED`. Add a
+  `json_value` criterion when the chain writes a status.
+- `mtime` lies after a copy that preserves times (`rsync -t`, restores):
+  prefer a timestamp the chain writes itself.
+- The witness only proves the probe **can** turn red for time-based criteria;
+  a chain made only of `json_value` criteria is refused by `--check-registry`.
+- The drift guard knows one admitted difference (`master_key`). Other
+  per-host values must move to environment references first.
+- `--deploy` restarts a systemd unit and polls `/health/liveliness`: Linux and
+  LiteLLM only.
+
+**Measured on 28 November 2026.** Generic rewrite of three internal tools: the
+internal probe's test file holds 82 assertion call sites, the internal drift
+guard 7 witnesses (run that day: 7 ok), and the internal Gatus generator had
+**none** -- this version adds 7, plus the mutations. Prior-art links were
+checked reachable that day.
+
+Licence: MIT, like the rest of this repository.
+<!-- /aaaa-os:bloc surveillance -->
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
