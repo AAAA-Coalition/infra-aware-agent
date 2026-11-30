@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it using the metadata from this file."
+type: software
+title: "infra-aware-agent: an AI agent that knows its infrastructure by measurement"
+abstract: "Help an AI agent know its infrastructure by measurement: a daily data catalogue per host (databases, archives, rights, writer unit), a Claude Code hook that recalls pointers and already-solved problems by pattern, and a LiteLLM model probe per usage with fallbacks disabled, linked to who depends on each model."
+authors:
+  - name: "AAAA Coalition"
+repository-code: "https://github.com/AAAA-Coalition/infra-aware-agent"
+url: "https://github.com/AAAA-Coalition/infra-aware-agent"
+license: MIT
+keywords:
+  - "agent-memory"
+  - "ai-agents"
+  - "claude-code"
+  - "claude-code-hooks"
+  - "context-engineering"
+  - "data-catalog"
+  - "devops"
+  - "health-check"
+  - "inventory"
+  - "litellm"
+  - "llm-ops"
+  - "monitoring"
+  - "observability"
+  - "python"
+  - "sre"

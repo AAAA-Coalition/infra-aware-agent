@@ -1,0 +1,38 @@
+{
+  "title": "infra-aware-agent: an AI agent that knows its infrastructure by measurement",
+  "upload_type": "software",
+  "description": "<p>Help an AI agent know its infrastructure by measurement: a daily data catalogue per host (databases, archives, rights, writer unit), a Claude Code hook that recalls pointers and already-solved problems by pattern, and a LiteLLM model probe per usage with fallbacks disabled, linked to who depends on each model.</p><p>Source: <a href=\"https://github.com/AAAA-Coalition/infra-aware-agent\">https://github.com/AAAA-Coalition/infra-aware-agent</a></p>",
+  "creators": [
+    {
+      "name": "AAAA Coalition"
+    }
+  ],
+  "access_right": "open",
+  "license": "mit",
+  "keywords": [
+    "agent-memory",
+    "ai-agents",
+    "claude-code",
+    "claude-code-hooks",
+    "context-engineering",
+    "data-catalog",
+    "devops",
+    "health-check",
+    "inventory",
+    "litellm",
+    "llm-ops",
+    "monitoring",
+    "observability",
+    "python",
+    "sre"
+  ],
+  "language": "eng",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/AAAA-Coalition/infra-aware-agent",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ]
+}
